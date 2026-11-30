@@ -1,0 +1,88 @@
+
+---
+- name: Auditoria de agentes e serviços Windows
+  hosts: todos
+  gather_facts: false
+
+  vars:
+    dominio_esperado: "inacom.local"
+
+  tasks:
+
+    - name: Recolher estado dos agentes e serviços
+      ansible.windows.win_shell: |
+        $ErrorActionPreference = "SilentlyContinue"
+
+        $targets = @(
+          @{ Application = "Wazuh";       Service = "WAZUHSVC" },
+          @{ Application = "Velociraptor"; Service = "velociraptor" },
+          @{ Application = "Zabbix";      Service = "Zabbix Agent" },
+          @{ Application = "GLPI";        Service = "glpi-agent" },
+          @{ Application = "MeshCentral"; Service = "Mesh agent" },
+          @{ Application = "Kaspersky";   Service = "klnagent" },
+          @{ Application = "WinRM";       Service = "WinRM" }
+        )
+
+        $allServices = Get-CimInstance Win32_Service
+
+        $serviceResults = foreach ($target in $targets) {
+          $service = $allServices |
+            Where-Object { $_.Name -eq $target.Service } |
+            Select-Object -First 1
+
+          if ($null -ne $service) {
+            [PSCustomObject]@{
+              Application = $target.Application
+              ServiceName = $service.Name
+              DisplayName = $service.DisplayName
+              Status      = $service.State
+              StartMode   = $service.StartMode
+            }
+          }
+          else {
+            [PSCustomObject]@{
+              Application = $target.Application
+              ServiceName = $target.Service
+              DisplayName = ""
+              Status      = "NOT_INSTALLED"
+              StartMode   = ""
+            }
+          }
+        }
+
+        $computer = Get-CimInstance Win32_ComputerSystem
+
+        $expectedDomain = "{{ dominio_esperado }}"
+
+        $domainMatch = (
+          $computer.PartOfDomain -and
+          $computer.Domain -ieq $expectedDomain
+        )
+
+        $result = [PSCustomObject]@{
+          ComputerName   = $env:COMPUTERNAME
+          Domain         = $computer.Domain
+          PartOfDomain   = $computer.PartOfDomain
+          ExpectedDomain = $expectedDomain
+          DomainMatch    = $domainMatch
+          Services       = @($serviceResults)
+        }
+
+        $result | ConvertTo-Json -Depth 5 -Compress
+
+      register: auditoria_raw
+      changed_when: false
+
+    - name: Interpretar resultado da auditoria
+      ansible.builtin.set_fact:
+        auditoria: "{{ auditoria_raw.stdout | from_json }}"
+
+    - name: Apresentar resultado da auditoria
+      ansible.builtin.debug:
+        msg:
+          - "Computador: {{ auditoria.ComputerName }}"
+          - "Domínio: {{ auditoria.Domain }}"
+          - "Pertence a domínio: {{ auditoria.PartOfDomain }}"
+          - "Domínio correto: {{ auditoria.DomainMatch }}"
+          - "Serviços:"
+          - "{{ auditoria.Services }}"

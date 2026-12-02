@@ -1,7 +1,7 @@
 
 ---
 - name: Auditoria de agentes e serviços Windows
-  hosts: dafsg
+  hosts: daca
   gather_facts: false
 
   vars:

@@ -1,7 +1,7 @@
 
 ---
 - name: Auditoria de agentes e serviços Windows
-  hosts: deeti
+  hosts: dec
   gather_facts: false
 
   vars:

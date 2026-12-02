@@ -1,7 +1,7 @@
 
 ---
 - name: Auditoria de agentes e serviços Windows
-  hosts: dfm
+  hosts: drmsu
   gather_facts: false
 
   vars:

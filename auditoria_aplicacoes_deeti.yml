@@ -1,7 +1,7 @@
 
 ---
 - name: Auditoria de agentes e serviços Windows
-  hosts: drhti
+  hosts: dfm
   gather_facts: false
 
   vars:

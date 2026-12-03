@@ -1,7 +1,7 @@
 
 ---
 - name: Auditoria de agentes e serviços Windows
-  hosts: dfm
+  hosts: deger
   gather_facts: false
 
   vars:
